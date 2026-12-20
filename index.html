@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TOKYO SHOPPING LIST｜東京三日選品清單</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            paper: '#FAF9F6',
+            card: '#FFFFFF',
+            hairline: '#E5E2DC',
+            charcoal: '#1C1B19',
+            terracotta: '#C85A48',
+            terracottaHover: '#B24B3A',
+            sage: '#4A7C64',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FAF9F6;
+      color: #1C1B19;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* 移除數字輸入框預設上下箭頭，保持版面乾淨 */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-enter {
+      animation: fadeUp 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-terracotta/15 selection:text-charcoal">
+
+  <!-- 頂部雜誌風標題與數據摘要列（已移除固定定位，隨頁面自然捲動） -->
+  <header class="bg-paper border-b border-hairline">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-3">
+      <!-- 標題列 -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-hairline">
+        <div>
+          <p class="text-[11px] font-semibold tracking-[0.18em] uppercase text-terracotta">
+            Tokyo 3-Day Edition · 新宿 / 澀谷 / 銀座 / 表參道 / 東京車站
+          </p>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-charcoal mt-0.5">
+            TOKYO SHOPPING LIST｜東京三日選品清單
+          </h1>
+        </div>
+
+        <!-- 匯率微調 -->
+        <div class="flex items-center gap-2 self-start sm:self-end text-xs text-stone-500 bg-white px-3 py-1.5 rounded-full border border-hairline">
+          <span>JPY → TWD</span>
+          <input
+            id="exchangeRateInput"
+            type="number"
+            step="0.001"
+            min="0.01"
+            value="0.215"
+            aria-label="日圓對台幣匯率"
+            class="w-14 text-center font-semibold text-charcoal bg-paper border border-hairline rounded px-1.5 py-0.5 focus:outline-none focus:border-terracotta"
+          />
+        </div>
+      </div>
+
+      <!-- 水平統計摘要欄 -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 py-3 border-b border-hairline text-xs">
+        <div class="bg-white rounded-xl px-3.5 py-2.5 border border-hairline">
+          <div class="text-stone-400 font-medium">已購進度</div>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span id="purchasedCount" class="text-lg font-bold text-sage">0</span>
+            <span class="text-stone-300">/</span>
+            <span id="totalCount" class="text-sm font-semibold text-charcoal">7</span>
+            <span class="text-[11px] text-stone-400 ml-auto" id="totalQtyLabel">共 7 件</span>
+          </div>
+          <div class="w-full bg-stone-100 h-1 rounded-full mt-1.5 overflow-hidden">
+            <div id="progressBar" class="bg-sage h-1 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl px-3.5 py-2.5 border border-hairline">
+          <div class="text-stone-400 font-medium">預估總額 (含稅)</div>
+          <div class="text-base sm:text-lg font-bold text-charcoal mt-0.5">
+            ¥<span id="totalJPY">0</span>
+          </div>
+          <div class="text-[11px] font-medium text-terracotta">
+            約 NT$<span id="totalTWD">0</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl px-3.5 py-2.5 border border-hairline">
+          <div class="text-stone-400 font-medium">待購金額</div>
+          <div class="text-base sm:text-lg font-bold text-charcoal mt-0.5">
+            ¥<span id="remainingJPY">0</span>
+          </div>
+          <div class="text-[11px] text-stone-400">
+            約 NT$<span id="remainingTWD">0</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl px-3.5 py-2.5 border border-hairline flex flex-col justify-between">
+          <div class="text-stone-400 font-medium">免稅門檻提示</div>
+          <div id="taxFreeStatus" class="text-xs font-semibold text-sage mt-1 leading-snug">
+            單店滿 ¥5,000 (未稅) 享免稅
+          </div>
+          <div class="text-[11px] text-stone-400">結帳請出示護照</div>
+        </div>
+      </div>
+
+      <!-- 分類篩選膠囊列 -->
+      <div id="filterBar" class="flex items-center gap-1.5 pt-3 overflow-x-auto no-scrollbar">
+        <!-- 由 JS 動態渲染 -->
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要商品卡片雙欄網格區 -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+    <!-- 空狀態 -->
+    <div id="emptyState" class="hidden text-center py-16 bg-white rounded-2xl border border-dashed border-hairline">
+      <p class="text-sm font-medium text-stone-500">此篩選分類目前沒有項目</p>
+      <p class="text-xs text-stone-400 mt-1">切換至「全部」檢視清單，或於頁面底部新增選品</p>
+    </div>
+
+    <!-- 2 欄響應式網格 -->
+    <div id="productGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+      <!-- 由 JS 動態渲染 -->
+    </div>
+  </main>
+
+  <!-- 網頁置底：自定義添加與匯出功能區 -->
+  <section id="customAddSection" class="bg-white border-t border-hairline mt-6">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+        <div>
+          <span class="text-[11px] font-semibold tracking-[0.15em] uppercase text-terracotta">Custom Entry</span>
+          <h2 class="text-lg font-bold text-charcoal mt-0.5">＋ 新增自定義採購項目</h2>
+        </div>
+        <p class="text-xs text-stone-400">所有新增項目、數量與勾選狀態皆自動儲存於瀏覽器</p>
+      </div>
+
+      <form id="addItemForm" class="bg-paper rounded-2xl p-4 sm:p-6 border border-hairline space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <!-- 商品名稱 -->
+          <div class="sm:col-span-2">
+            <label for="newName" class="block text-xs font-semibold text-charcoal mb-1.5">
+              商品名稱 <span class="text-terracotta">*</span>
+            </label>
+            <input
+              id="newName"
+              type="text"
+              required
+              placeholder="例如：SHIRO 皂香香水 / 銀座年輪家"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-white text-sm focus:outline-none focus:border-terracotta transition-colors"
+            />
+          </div>
+
+          <!-- 分類 -->
+          <div>
+            <label for="newCategory" class="block text-xs font-semibold text-charcoal mb-1.5">
+              分類
+            </label>
+            <select
+              id="newCategory"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-white text-sm focus:outline-none focus:border-terracotta transition-colors"
+            >
+              <option value="美髮造型">美髮造型</option>
+              <option value="底妝定妝">底妝定妝</option>
+              <option value="局部保養">局部保養</option>
+              <option value="伴手禮">伴手禮</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          <!-- 購買地點 -->
+          <div class="sm:col-span-2">
+            <label for="newStores" class="block text-xs font-semibold text-charcoal mb-1.5">
+              購買地點
+            </label>
+            <input
+              id="newStores"
+              type="text"
+              placeholder="例如：東京車站 / 銀座三越 / 藥妝店"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-white text-sm focus:outline-none focus:border-terracotta transition-colors"
+            />
+          </div>
+
+          <!-- 預估日圓單價 -->
+          <div>
+            <label for="newPrice" class="block text-xs font-semibold text-charcoal mb-1.5">
+              預估日圓單價 (JPY)
+            </label>
+            <input
+              id="newPrice"
+              type="number"
+              min="0"
+              placeholder="1500"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-white text-sm focus:outline-none focus:border-terracotta transition-colors"
+            />
+          </div>
+
+          <!-- 數量 -->
+          <div>
+            <label for="newQty" class="block text-xs font-semibold text-charcoal mb-1.5">
+              數量
+            </label>
+            <input
+              id="newQty"
+              type="number"
+              min="1"
+              value="1"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-white text-sm focus:outline-none focus:border-terracotta transition-colors"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
+          <!-- 日文品名 / 備註 -->
+          <div class="sm:col-span-2">
+            <label for="newNote" class="block text-xs font-semibold text-charcoal mb-1.5">
+              日文品名 / 備註
+            </label>
+            <input
+              id="newNote"
+              type="text"
+              placeholder="例如：サボン オードパルファン / 幫帶兩盒"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-white text-sm focus:outline-none focus:border-terracotta transition-colors"
+            />
+          </div>
+
+          <!-- 選填照片上傳與預覽 -->
+          <div>
+            <label class="block text-xs font-semibold text-charcoal mb-1.5">
+              商品參考圖 <span class="text-stone-400 font-normal">(選填)</span>
+            </label>
+            <div class="flex items-center gap-2.5">
+              <label
+                for="newImageInput"
+                class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-dashed border-stone-300 bg-white hover:bg-stone-50 text-xs font-medium text-stone-600 cursor-pointer transition-colors"
+              >
+                <svg class="w-4 h-4 text-stone-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                  <circle cx="12" cy="13" r="3" />
+                </svg>
+                <span>上傳圖片</span>
+                <input id="newImageInput" type="file" accept="image/*" class="hidden" />
+              </label>
+
+              <div id="newImagePreviewWrap" class="hidden relative w-11 h-11 rounded-lg overflow-hidden border border-hairline shrink-0 bg-white">
+                <img id="newImagePreview" src="" alt="預覽圖" class="w-full h-full object-cover" />
+                <button
+                  type="button"
+                  id="clearNewImageBtn"
+                  class="absolute top-0 right-0 bg-charcoal/80 text-white text-[10px] w-4 h-4 flex items-center justify-center cursor-pointer"
+                  title="移除圖片"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-1 flex justify-end">
+          <button
+            type="submit"
+            class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-terracotta hover:bg-terracottaHover text-white text-sm font-semibold transition-colors cursor-pointer"
+          >
+            加入採購清單
+          </button>
+        </div>
+      </form>
+
+      <!-- 最底部工具操作列 -->
+      <div class="mt-6 pt-5 border-t border-hairline flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <button
+          id="exportLineBtn"
+          type="button"
+          class="px-5 py-2.5 rounded-xl bg-charcoal hover:bg-stone-800 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span>複製清單傳送至 LINE</span>
+        </button>
+
+        <button
+          id="resetBtn"
+          type="button"
+          class="px-4 py-2.5 rounded-xl bg-paper hover:bg-stone-100 text-stone-500 text-xs font-medium border border-hairline transition-colors cursor-pointer"
+        >
+          重設為預設清單
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 隱藏的單卡更換實拍圖 input -->
+  <input id="cardImageUploader" type="file" accept="image/*" class="hidden" />
+
+  <!-- 店員詢問卡 Modal -->
+  <div id="staffModal" class="hidden fixed inset-0 z-50 bg-charcoal/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-hairline">
+      <div class="flex items-center justify-between pb-3 border-b border-hairline">
+        <span class="text-[11px] font-semibold tracking-widest uppercase text-terracotta">
+          Store Inquiry Card · 店員詢問卡
+        </span>
+        <button
+          id="closeStaffModalTop"
+          type="button"
+          class="w-8 h-8 rounded-full hover:bg-stone-100 text-stone-500 flex items-center justify-center cursor-pointer"
+          aria-label="關閉視窗"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- 日文詢問語 -->
+      <div class="mt-4 bg-paper rounded-xl p-4 border border-hairline text-center">
+        <p class="text-lg sm:text-xl font-bold text-charcoal leading-relaxed">
+          すみません、<br />こちらの商品はありますか？
+        </p>
+        <p class="text-xs text-stone-400 mt-1">
+          不好意思，請問店內有這款商品嗎？
+        </p>
+      </div>
+
+      <!-- 商品圖示 -->
+      <div id="staffModalVisual" class="mt-4 rounded-xl overflow-hidden border border-hairline bg-paper flex items-center justify-center min-h-[190px] p-3">
+        <!-- 由 JS 填入 -->
+      </div>
+
+      <!-- 日文品名、數量與提醒 -->
+      <div class="mt-4 text-center space-y-1.5">
+        <div id="staffModalJpName" class="text-base sm:text-lg font-bold text-charcoal leading-snug"></div>
+        <div class="flex items-center justify-center gap-2 text-xs text-stone-500">
+          <span id="staffModalZhName"></span>
+          <span>·</span>
+          <span id="staffModalQty" class="font-semibold text-terracotta"></span>
+        </div>
+        <div id="staffModalAlert" class="hidden mt-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-3 text-xs text-left leading-relaxed"></div>
+      </div>
+
+      <button
+        id="closeStaffModalBottom"
+        type="button"
+        class="mt-5 w-full py-2.5 rounded-xl bg-charcoal hover:bg-stone-800 text-white text-sm font-semibold transition-colors cursor-pointer"
+      >
+        關閉
+      </button>
+    </div>
+  </div>
+
+  <!-- 自訂確認視窗 Modal (取代 confirm) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-charcoal/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-hairline">
+      <h3 id="confirmTitle" class="text-base font-bold text-charcoal">確認重設</h3>
+      <p id="confirmMessage" class="text-xs text-stone-500 mt-1.5 leading-relaxed">確定要重設為預設清單嗎？</p>
+      <div class="flex items-center justify-end gap-2 mt-5">
+        <button
+          id="confirmCancelBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-paper hover:bg-stone-100 text-stone-600 text-xs font-medium border border-hairline cursor-pointer"
+        >
+          取消
+        </button>
+        <button
+          id="confirmOkBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-terracotta hover:bg-terracottaHover text-white text-xs font-semibold cursor-pointer"
+        >
+          確定重設
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 輕量 Toast 通知容器 -->
+  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2"></div>
+
+  <footer class="bg-paper border-t border-hairline py-4 text-center text-[11px] text-stone-400">
+    TOKYO 3-DAY SHOPPING LIST · 點擊商品包裝圖示可上傳實拍照片
+  </footer>
+
+  <script>
+    // =========================================================
+    // 客製化日本實體包裝 SVG 插畫產生器
+    // =========================================================
+    function getPackagingSvg(svgType) {
+      switch (svgType) {
+        case 'koizumi':
+          return `
+            <svg viewBox="0 0 200 240" class="w-full h-full max-h-48" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="kzPinkGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#F5A3B8"/>
+                  <stop offset="100%" stop-color="#DF7593"/>
+                </linearGradient>
+              </defs>
+              <rect width="200" height="240" fill="#FAF6F7"/>
+              <!-- 細長硬紙盒 -->
+              <rect x="60" y="12" width="80" height="216" rx="5" fill="#5E1932" stroke="#D1B054" stroke-width="1.5"/>
+              <polygon points="60,86 140,32 140,170 60,128" fill="url(#kzPinkGrad)"/>
+              <!-- 頂部 180°C 與 USB 充電式標章 -->
+              <circle cx="77" cy="27" r="10" fill="#7D2946" stroke="#E5C76B" stroke-width="0.9"/>
+              <text x="77" y="29" font-size="6.5" fill="#FFF" text-anchor="middle" font-weight="700">180°C</text>
+              <rect x="102" y="18" width="32" height="16" rx="8" fill="#7D2946" stroke="#E5C76B" stroke-width="0.9"/>
+              <text x="118" y="28.5" font-size="5.5" fill="#FFF" text-anchor="middle" font-weight="700">USB充電式</text>
+              <!-- 標語 -->
+              <text x="100" y="72" font-size="9.5" fill="#4B0E24" text-anchor="middle" font-weight="800">約180℃の熱で</text>
+              <text x="100" y="85" font-size="9.5" fill="#4B0E24" text-anchor="middle" font-weight="800">瞬間、セット。</text>
+              <!-- 中央白色菱形 -->
+              <polygon points="100,115 133,152 100,189 67,152" fill="#FFFFFF" stroke="#D1B054" stroke-width="2"/>
+              <text x="100" y="139" font-size="5.8" fill="#555" text-anchor="middle" font-weight="700">コードレス</text>
+              <text x="100" y="157" font-size="16" fill="#1C1B19" text-anchor="middle" font-weight="800">前髪</text>
+              <text x="100" y="170" font-size="7.5" fill="#333" text-anchor="middle" font-weight="700">アイロン</text>
+              <!-- 電池着脱式提示條 -->
+              <rect x="66" y="203" width="68" height="15" rx="3" fill="#FDE047"/>
+              <text x="100" y="213" font-size="6.8" fill="#881337" text-anchor="middle" font-weight="800">電池着脱式 OK</text>
+            </svg>`;
+        case 'melt':
+          return `
+            <svg viewBox="0 0 200 240" class="w-full h-full max-h-48" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="meltCyl" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#A89AC7"/>
+                  <stop offset="38%" stop-color="#CBC0E2"/>
+                  <stop offset="100%" stop-color="#8F7FB3"/>
+                </linearGradient>
+              </defs>
+              <rect width="200" height="240" fill="#F6F4FA"/>
+              <!-- 瓶蓋與淡紫霧面圓柱瓶身 -->
+              <rect x="78" y="16" width="44" height="22" rx="4" fill="#DCD4EC" stroke="#A698C4" stroke-width="1"/>
+              <rect x="69" y="38" width="62" height="186" rx="12" fill="url(#meltCyl)"/>
+              <!-- 白色環形貼紙 -->
+              <rect x="69" y="49" width="62" height="22" fill="#FFFFFF" opacity="0.95"/>
+              <text x="100" y="58" font-size="5.8" fill="#3D315B" text-anchor="middle" font-weight="700">するんとツヤ髪</text>
+              <text x="100" y="67" font-size="7" fill="#3D315B" text-anchor="middle" font-weight="800">髪の化粧水</text>
+              <!-- 黑色 melt 字樣與水滴裝飾 -->
+              <text x="100" y="106" font-size="20" fill="#1C1B19" text-anchor="middle" font-weight="700" letter-spacing="0.8">melt</text>
+              <text x="100" y="122" font-size="5.8" fill="#2E2642" text-anchor="middle" font-weight="600">Smooth Conditioning</text>
+              <text x="100" y="130" font-size="5.8" fill="#2E2642" text-anchor="middle" font-weight="600">Water</text>
+              <path d="M100,152 C100,152 108,163 108,168 A8,8 0 1,1 92,168 C92,163 100,152 100,152 Z" fill="#FFFFFF" opacity="0.35"/>
+              <text x="100" y="210" font-size="6.8" fill="#FFF" text-anchor="middle" opacity="0.85">170ml</text>
+            </svg>`;
+        case 'oshimatsubaki':
+          return `
+            <svg viewBox="0 0 200 240" class="w-full h-full max-h-48" xmlns="http://www.w3.org/2000/svg">
+              <rect width="200" height="240" fill="#FEFCE8"/>
+              <!-- 亮黃色直立紙盒 -->
+              <rect x="60" y="12" width="80" height="216" rx="4" fill="#FFE600" stroke="#EAB308" stroke-width="1.2"/>
+              <!-- 頂部深紅色色塊 -->
+              <rect x="60" y="12" width="80" height="60" rx="4" fill="#C8102E"/>
+              <text x="100" y="34" font-size="10.5" fill="#FFF" text-anchor="middle" font-weight="800">まとまるツヤ髪</text>
+              <text x="100" y="52" font-size="7" fill="#FEF08A" text-anchor="middle" font-weight="600">髪・頭皮・肌に</text>
+              <!-- 大島椿字樣 -->
+              <text x="100" y="96" font-size="17" fill="#4A3211" text-anchor="middle" font-weight="800" letter-spacing="1">大島椿</text>
+              <text x="100" y="111" font-size="9" fill="#3B270C" text-anchor="middle" font-weight="700">椿油 100%</text>
+              <!-- 綠葉與紅山茶花 -->
+              <ellipse cx="81" cy="172" rx="14" ry="8" transform="rotate(-30 81 172)" fill="#15803D"/>
+              <ellipse cx="119" cy="172" rx="14" ry="8" transform="rotate(30 119 172)" fill="#15803D"/>
+              <circle cx="100" cy="154" r="21" fill="#DC2626"/>
+              <circle cx="92" cy="147" r="9.5" fill="#EF4444"/>
+              <circle cx="108" cy="147" r="9.5" fill="#EF4444"/>
+              <circle cx="93" cy="160" r="9.5" fill="#B91C1C"/>
+              <circle cx="107" cy="160" r="9.5" fill="#B91C1C"/>
+              <circle cx="100" cy="154" r="5" fill="#FACC15"/>
+              <text x="100" y="214" font-size="7.5" fill="#4A3211" text-anchor="middle" font-weight="800">60ml</text>
+            </svg>`;
+        case 'orbis':
+          return `
+            <svg viewBox="0 0 200 240" class="w-full h-full max-h-48" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="orbisBottle" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#D69A8C"/>
+                  <stop offset="50%" stop-color="#EBC2B7"/>
+                  <stop offset="100%" stop-color="#C68778"/>
+                </linearGradient>
+              </defs>
+              <rect width="200" height="240" fill="#FAF5F3"/>
+              <!-- 按壓頭與蓋子 -->
+              <rect x="85" y="18" width="30" height="32" rx="5" fill="#E09E8F" stroke="#C58172" stroke-width="1"/>
+              <!-- 淡粉棕色半透明瓶身 -->
+              <rect x="74" y="50" width="52" height="172" rx="13" fill="url(#orbisBottle)"/>
+              <!-- 直排白色細字 ESSENCE IN HAIR OIL -->
+              <g transform="translate(100, 134) rotate(90)">
+                <text x="0" y="3.5" font-size="9.5" fill="#FFFFFF" text-anchor="middle" font-weight="600" letter-spacing="1.1">ESSENCE IN HAIR OIL</text>
+              </g>
+              <text x="100" y="209" font-size="8.5" fill="#FFFFFF" text-anchor="middle" font-weight="700" letter-spacing="2">ORBIS</text>
+            </svg>`;
+        case 'kansosan':
+          return `
+            <svg viewBox="0 0 200 240" class="w-full h-full max-h-48" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="ksBoxGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#FFFFFF"/>
+                  <stop offset="55%" stop-color="#E0F2FE"/>
+                  <stop offset="100%" stop-color="#BAE6FD"/>
+                </linearGradient>
+              </defs>
+              <rect width="200" height="240" fill="#F2F8FC"/>
+              <!-- 白底粉藍紙盒 -->
+              <rect x="58" y="24" width="84" height="202" rx="5" fill="url(#ksBoxGrad)" stroke="#93C5FD" stroke-width="1.2"/>
+              <!-- 頂部藍色圓弧凸起 -->
+              <circle cx="100" cy="24" r="16" fill="#7DD3FC"/>
+              <text x="100" y="22" font-size="5.8" fill="#0C4A6E" text-anchor="middle" font-weight="800">1日中</text>
+              <text x="100" y="29" font-size="5" fill="#0C4A6E" text-anchor="middle" font-weight="700">みずみずしい</text>
+              <text x="100" y="51" font-size="7.8" fill="#334155" text-anchor="middle" font-weight="700" letter-spacing="1.4">KANSOSAN</text>
+              <!-- 極簡線條短髮女孩頭像 -->
+              <circle cx="100" cy="81" r="14" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.8"/>
+              <path d="M86,79 Q88,65 100,65 Q112,65 114,79" fill="#1E293B"/>
+              <circle cx="95.5" cy="81" r="1.4" fill="#1E293B"/>
+              <circle cx="104.5" cy="81" r="1.4" fill="#1E293B"/>
+              <path d="M97.5,86 Q100,88 102.5,86" stroke="#1E293B" stroke-width="1.3" fill="none"/>
+              <!-- 水分力 -->
+              <text x="100" y="117" font-size="16" fill="#1E293B" text-anchor="middle" font-weight="800">水分力</text>
+              <text x="100" y="131" font-size="8" fill="#334155" text-anchor="middle" font-weight="700">スキンケア下地</text>
+              <rect x="68" y="146" width="64" height="13" rx="3" fill="#38BDF8"/>
+              <text x="100" y="155" font-size="6.5" fill="#FFF" text-anchor="middle" font-weight="700">SPF42 PA+++</text>
+              <text x="100" y="214" font-size="7" fill="#64748B" text-anchor="middle" font-weight="600">BCL · 30g</text>
+            </svg>`;
+        case 'urumina':
+          return `
+            <svg viewBox="0 0 200 240" class="w-full h-full max-h-48" xmlns="http://www.w3.org/2000/svg">
+              <rect width="200" height="240" fill="#F2F9FB"/>
+              <!-- 透明掛勾式塑膠密封袋 -->
+              <rect x="52" y="14" width="96" height="212" rx="10" fill="#E0F2FE" stroke="#7DD3FC" stroke-width="1.5"/>
+              <circle cx="100" cy="25" r="4.5" fill="#FFFFFF" stroke="#7DD3FC" stroke-width="1.2"/>
+              <text x="100" y="42" font-size="8" fill="#0369A1" text-anchor="middle" font-weight="700">KOSÉ Urumina+</text>
+              <text x="100" y="62" font-size="11.5" fill="#0C4A6E" text-anchor="middle" font-weight="800">生つやキープ</text>
+              <text x="100" y="75" font-size="9.5" fill="#0C4A6E" text-anchor="middle" font-weight="700">ミスト</text>
+              <!-- 黃色瓶蓋與圓潤水藍色水滴瓶身 -->
+              <rect x="88" y="92" width="24" height="28" rx="4" fill="#FEF08A" stroke="#EAB308" stroke-width="1"/>
+              <ellipse cx="100" cy="160" rx="31" ry="40" fill="#7DD3FC" stroke="#38BDF8" stroke-width="1.2"/>
+              <text x="100" y="162" font-size="8.5" fill="#0369A1" text-anchor="middle" font-weight="700">Urumina+</text>
+              <!-- 黃色ビタミン圓標 -->
+              <circle cx="129" cy="126" r="16" fill="#FACC15" stroke="#FFF" stroke-width="1.5"/>
+              <text x="129" y="128.5" font-size="6.2" fill="#713F12" text-anchor="middle" font-weight="800">ビタミン</text>
+              <text x="100" y="215" font-size="6.8" fill="#0369A1" text-anchor="middle" font-weight="600">70ml</text>
+            </svg>`;
+        case 'keana':
+          return `
+            <svg viewBox="0 0 200 240" class="w-full h-full max-h-48" xmlns="http://www.w3.org/2000/svg">
+              <rect width="200" height="240" fill="#FDF3F3"/>
+              <!-- 大紅色直立紙盒 -->
+              <rect x="46" y="14" width="76" height="212" rx="4" fill="#D91E2A" stroke="#991B1B" stroke-width="1.2"/>
+              <!-- 頂部重曹＋吸引石標章 -->
+              <rect x="51" y="21" width="66" height="19" rx="9.5" fill="#FFFFFF"/>
+              <text x="84" y="33.5" font-size="7.2" fill="#D91E2A" text-anchor="middle" font-weight="800">重曹＋吸引石</text>
+              <!-- 圓框漫畫風毛穴撫子女孩頭像 -->
+              <circle cx="84" cy="76" r="24" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="1.8"/>
+              <path d="M65,80 Q67,58 84,58 Q101,58 103,80 L100,90 L68,90 Z" fill="#1E293B"/>
+              <circle cx="84" cy="77" r="12" fill="#FFFFFF"/>
+              <circle cx="80" cy="75.5" r="1.5" fill="#1E293B"/>
+              <circle cx="88" cy="75.5" r="1.5" fill="#1E293B"/>
+              <path d="M81.5,82 Q84,84 86.5,82" stroke="#1E293B" stroke-width="1.3" fill="none"/>
+              <!-- 直排白色日文 -->
+              <text x="84" y="124" font-size="11.5" fill="#FFFFFF" text-anchor="middle" font-weight="800">小鼻つるりん</text>
+              <text x="84" y="141" font-size="10" fill="#FFFFFF" text-anchor="middle" font-weight="800">クリームパック</text>
+              <rect x="58" y="158" width="52" height="16" rx="3" fill="#FACC15"/>
+              <text x="84" y="169" font-size="7.5" fill="#7F1D1D" text-anchor="middle" font-weight="800">毛穴撫子 15g</text>
+              <!-- 右側紅蓋白管軟管 -->
+              <rect x="132" y="110" width="26" height="92" rx="4" fill="#FFFFFF" stroke="#D6D3D1" stroke-width="1.2"/>
+              <rect x="136" y="202" width="18" height="22" rx="2" fill="#D91E2A"/>
+              <text x="145" y="156" font-size="5.5" fill="#D91E2A" text-anchor="middle" font-weight="700">KEANA</text>
+            </svg>`;
+        default:
+          return `
+            <svg viewBox="0 0 200 240" class="w-full h-full max-h-48" xmlns="http://www.w3.org/2000/svg">
+              <rect width="200" height="240" fill="#F5F4F0"/>
+              <rect x="55" y="36" width="90" height="168" rx="14" fill="#FFFFFF" stroke="#E5E2DC" stroke-width="1.5"/>
+              <path d="M88 102h24l3 34H85l3-34z" fill="none" stroke="#C85A48" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M94 102v-5a6 6 0 0112 0v5" fill="none" stroke="#C85A48" stroke-width="1.8" stroke-linecap="round"/>
+              <text x="100" y="156" font-size="9.5" fill="#57534E" text-anchor="middle" font-weight="600">CUSTOM ITEM</text>
+              <text x="100" y="171" font-size="8" fill="#A8A29E" text-anchor="middle">點擊上傳實拍圖</text>
+            </svg>`;
+      }
+    }
+
+    // =========================================================
+    // 預設 7 項東京三日採購清單資料
+    // =========================================================
+    const DEFAULT_ITEMS = [
+      {
+        id: 'tokyo-1',
+        name: 'KOIZUMI 無線瀏海梳型電棒',
+        japaneseName: 'KOIZUMI コードレス前髪アイロン（電池着脱式 KHR-6430 / KHR-6450）',
+        category: '美髮造型',
+        price: 4200,
+        qty: 1,
+        stores: ['新宿 / 澀谷 / 銀座 Bic Camera', 'Yodobashi Camera', 'LOFT', '唐吉訶德'],
+        packaging: '細長型硬紙盒，中央菱形標示「コードレス前髪アイロン」與「約180℃の熱で瞬間、セット」。',
+        importantAlert: '重要提醒：務必購買標示「電池着脱式 / 海外使用OK」的 KHR-6430 或 KHR-6450 型號（一般款 KHR-6420 電池不可拆卸，日本機場無法託運也無法隨身登機）。',
+        svgType: 'koizumi',
+        purchased: false,
+        image: ''
+      },
+      {
+        id: 'tokyo-2',
+        name: '花王 melt 柔順調理髮妝水',
+        japaneseName: '花王 melt スムースコンディショニングウォーター (170ml)',
+        category: '美髮造型',
+        price: 1430,
+        qty: 1,
+        stores: ['澀谷 / 銀座 / 新宿 LOFT', '@cosme TOKYO（原宿）', '松本清', '唐吉訶德'],
+        packaging: '無外紙盒，淡紫色霧面圓柱瓶身，瓶蓋下方貼有白色環形貼紙「するんとツヤ髪 髪の化粧水」，正面印有黑色「melt」字樣。洗髮後吹乾前使用可縮短吹整時間並撫平毛躁。',
+        svgType: 'melt',
+        purchased: false,
+        image: ''
+      },
+      {
+        id: 'tokyo-3',
+        name: '大島椿 100% 純山茶花護髮油',
+        japaneseName: '大島椿 椿油 100% (60ml)',
+        category: '美髮造型',
+        price: 1760,
+        qty: 1,
+        stores: ['東京各大藥妝店（松本清 / SUNDRUG / 大國藥妝）', '唐吉訶德'],
+        packaging: '經典亮黃色直立紙盒搭配頂部紅色色塊，正面印有大朵紅色山茶花圖案與「大島椿 椿油100%」。無香料無色素，適合髮尾修護與抗靜電。',
+        svgType: 'oshimatsubaki',
+        purchased: false,
+        image: ''
+      },
+      {
+        id: 'tokyo-4',
+        name: 'ORBIS 瞬效護髮精華油',
+        japaneseName: 'オルビス エッセンスインヘアオイル (70ml)',
+        category: '美髮造型',
+        price: 1430,
+        qty: 1,
+        stores: ['新宿京王 / 小田急百貨', '銀座 / 有樂町百貨 ORBIS 直營專櫃', '@cosme TOKYO（原宿）'],
+        packaging: '淡粉棕色半透明按壓塑膠瓶（或透明塑膠掛袋包裝），瓶身直排印有白色細字「ESSENCE IN HAIR OIL」，補充包為白色立袋裝。',
+        svgType: 'orbis',
+        purchased: false,
+        image: ''
+      },
+      {
+        id: 'tokyo-5',
+        name: 'BCL 乾燥さん 水分力保濕妝前乳',
+        japaneseName: 'BCL 乾燥さん 水分力スキンケア下地 (30g / SPF42 PA+++)',
+        category: '底妝定妝',
+        price: 1540,
+        qty: 1,
+        stores: ['澀谷 / 銀座 PLAZA', 'LOFT', '@cosme TOKYO', '大型藥妝店'],
+        packaging: '白底搭配粉藍色漸層紙盒，頂部藍色圓弧凸起標示「1日中みずみずしい」，盒面中央有黑色線條短髮女孩插畫與「水分力 スキンケア下地」，洗面乳即可卸除。',
+        svgType: 'kansosan',
+        purchased: false,
+        image: ''
+      },
+      {
+        id: 'tokyo-6',
+        name: 'KOSÉ Urumina+ 生つやキープミスト 定妝噴霧',
+        japaneseName: 'コーセー ウルミナプラス 生つやキープミスト (70ml)',
+        category: '底妝定妝',
+        price: 1078,
+        qty: 1,
+        stores: ['新宿 / 澀谷 / 上野各大藥妝店', '唐吉訶德', 'PLAZA'],
+        packaging: '透明掛勾式塑膠密封袋包裝，內裝圓潤水滴型噴霧瓶（水藍色瓶為維他命亮澤款，右上角有黃色「ビタミン」圓標；淡紫色瓶為透明感款）。使用前需上下搖勻。',
+        svgType: 'urumina',
+        purchased: false,
+        image: ''
+      },
+      {
+        id: 'tokyo-7',
+        name: '石澤研究所 毛穴撫子 小鼻去角質霜',
+        japaneseName: '石澤研究所 毛穴撫子 小鼻つるりんクリームパック (15g)',
+        category: '局部保養',
+        price: 1320,
+        qty: 1,
+        stores: ['銀座 / 澀谷 LOFT', 'PLAZA', '唐吉訶德', '東京車站一番街美妝店'],
+        packaging: '大紅色直立紙盒，盒頂標示「重曹＋吸引石」，中央印有黑白漫畫風「毛穴撫子」女孩頭像與直排白字「小鼻つるりんクリームパック」，內為紅蓋白管軟管。',
+        svgType: 'keana',
+        purchased: false,
+        image: ''
+      }
+    ];
+
+    const STORAGE_KEY = 'tokyo_editorial_shopping_list_v1';
+    const RATE_KEY = 'tokyo_editorial_rate_v1';
+    const FILTER_TABS = ['全部', '美髮造型', '底妝定妝', '局部保養', '未購'];
+
+    let items = [];
+    let currentFilter = '全部';
+    let exchangeRate = 0.215;
+    let pendingUploadItemId = null;
+    let newItemBase64 = '';
+    let confirmCallback = null;
+
+    // 讀取 localStorage 資料
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          items = Array.isArray(parsed) ? parsed.map(it => ({ ...it, qty: Math.max(1, Number(it.qty) || 1) })) : JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+        } else {
+          items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+        }
+        const savedRate = localStorage.getItem(RATE_KEY);
+        if (savedRate && !isNaN(parseFloat(savedRate))) {
+          exchangeRate = parseFloat(savedRate);
+          document.getElementById('exchangeRateInput').value = exchangeRate;
+        }
+      } catch (e) {
+        items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      } catch (e) {
+        showToast('儲存空間已滿，建議減少上傳過大圖片', 'error');
+      }
+    }
+
+    // Canvas 自動縮放壓縮上傳圖片
+    function compressImageToBase64(file, maxWidth = 680, quality = 0.76) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let { width, height } = img;
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => resolve(ev.target.result);
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // 輕量 Toast 通知
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const bgClass = type === 'error' ? 'bg-rose-700' : 'bg-charcoal';
+      el.className = `${bgClass} text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg toast-enter whitespace-nowrap`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 200);
+      }, 2200);
+    }
+
+    // 自訂確認 Modal
+    function openConfirm(title, message, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onOk;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirm() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // 渲染分類篩選膠囊列
+    function renderFilters() {
+      const bar = document.getElementById('filterBar');
+      bar.innerHTML = '';
+
+      FILTER_TABS.forEach(tab => {
+        let count = 0;
+        if (tab === '全部') count = items.length;
+        else if (tab === '未購') count = items.filter(i => !i.purchased).length;
+        else count = items.filter(i => i.category === tab).length;
+
+        const isActive = currentFilter === tab;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer shrink-0 border ${
+          isActive
+            ? 'bg-charcoal text-white border-charcoal'
+            : 'bg-white text-stone-600 border-hairline hover:border-stone-300'
+        }`;
+        btn.textContent = `${tab} (${count})`;
+        btn.addEventListener('click', () => {
+          currentFilter = tab;
+          renderFilters();
+          renderGrid();
+        });
+        bar.appendChild(btn);
+      });
+    }
+
+    // 更新頂部統計數據
+    function updateStats() {
+      const totalItems = items.length;
+      const purchasedItems = items.filter(i => i.purchased).length;
+      const totalQty = items.reduce((sum, i) => sum + (Number(i.qty) || 1), 0);
+      const totalJPY = items.reduce((sum, i) => sum + (Number(i.price) || 0) * (Number(i.qty) || 1), 0);
+      const remainingJPY = items
+        .filter(i => !i.purchased)
+        .reduce((sum, i) => sum + (Number(i.price) || 0) * (Number(i.qty) || 1), 0);
+
+      document.getElementById('purchasedCount').textContent = purchasedItems;
+      document.getElementById('totalCount').textContent = totalItems;
+      document.getElementById('totalQtyLabel').textContent = `共 ${totalQty} 件`;
+
+      const pct = totalItems === 0 ? 0 : Math.round((purchasedItems / totalItems) * 100);
+      document.getElementById('progressBar').style.width = `${pct}%`;
+
+      document.getElementById('totalJPY').textContent = totalJPY.toLocaleString();
+      document.getElementById('totalTWD').textContent = Math.round(totalJPY * exchangeRate).toLocaleString();
+      document.getElementById('remainingJPY').textContent = remainingJPY.toLocaleString();
+      document.getElementById('remainingTWD').textContent = Math.round(remainingJPY * exchangeRate).toLocaleString();
+
+      const taxFreeEl = document.getElementById('taxFreeStatus');
+      if (totalJPY >= 5500) {
+        taxFreeEl.textContent = '已達免稅門檻（單店滿 ¥5,000 未稅）';
+        taxFreeEl.className = 'text-xs font-semibold text-sage mt-1 leading-snug';
+      } else {
+        const diff = 5500 - totalJPY;
+        taxFreeEl.textContent = `距免稅門檻約差 ¥${diff.toLocaleString()}`;
+        taxFreeEl.className = 'text-xs font-semibold text-terracotta mt-1 leading-snug';
+      }
+    }
+
+    // 渲染商品卡片
+    function renderGrid() {
+      const grid = document.getElementById('productGrid');
+      const emptyState = document.getElementById('emptyState');
+
+      const filtered = items.filter(item => {
+        if (currentFilter === '全部') return true;
+        if (currentFilter === '未購') return !item.purchased;
+        return item.category === currentFilter;
+      });
+
+      grid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      filtered.forEach(item => {
+        const qty = Math.max(1, Number(item.qty) || 1);
+        const unitPrice = Math.max(0, Number(item.price) || 0);
+        const subtotalJPY = unitPrice * qty;
+        const subtotalTWD = Math.round(subtotalJPY * exchangeRate);
+        const isDone = Boolean(item.purchased);
+        const stores = Array.isArray(item.stores) ? item.stores : [];
+
+        const card = document.createElement('article');
+        card.className = `bg-card rounded-2xl border border-hairline overflow-hidden flex flex-col transition-opacity duration-200 ${
+          isDone ? 'opacity-60' : 'opacity-100'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex flex-col sm:flex-row flex-1">
+            <!-- 左側可點擊圖片區 (SVG 包裝插畫 / 自訂實拍圖) -->
+            <div
+              data-action="upload-image"
+              data-id="${escapeHtml(item.id)}"
+              title="點擊上傳或更換實拍圖"
+              class="relative sm:w-44 shrink-0 bg-paper border-b sm:border-b-0 sm:border-r border-hairline flex items-center justify-center p-3 cursor-pointer group min-h-[180px]"
+            >
+              ${
+                item.image
+                  ? `<img src="${item.image}" alt="${escapeHtml(item.name)}" class="absolute inset-0 w-full h-full object-cover" />`
+                  : `<div class="w-full h-40 flex items-center justify-center pointer-events-none">
+                       ${getPackagingSvg(item.svgType)}
+                     </div>`
+              }
+
+              <!-- 更換實拍圖微章 -->
+              <span class="absolute bottom-2.5 right-2.5 bg-white/95 backdrop-blur-xs text-charcoal text-[10px] font-medium px-2 py-1 rounded-full border border-hairline shadow-2xs flex items-center gap-1 group-hover:border-terracotta transition-colors">
+                <svg class="w-3 h-3 text-terracotta" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                  <circle cx="12" cy="13" r="3" />
+                </svg>
+                <span>更換實拍圖</span>
+              </span>
+            </div>
+
+            <!-- 右側商品資訊與互動控制區 -->
+            <div class="p-4 flex-1 flex flex-col justify-between">
+              <div>
+                <!-- 分類標籤與購入狀態切換 -->
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="text-[11px] font-medium text-stone-500 bg-paper px-2.5 py-0.5 rounded-full border border-hairline">
+                    ${escapeHtml(item.category)}
+                  </span>
+
+                  <div class="flex items-center gap-1.5">
+                    ${
+                      item.id.startsWith('custom-')
+                        ? `<button
+                             type="button"
+                             data-action="delete-item"
+                             data-id="${escapeHtml(item.id)}"
+                             class="text-[11px] text-stone-400 hover:text-rose-600 px-2 py-0.5 rounded transition-colors cursor-pointer"
+                           >
+                             刪除
+                           </button>`
+                        : ''
+                    }
+                    <button
+                      type="button"
+                      data-action="toggle-purchased"
+                      data-id="${escapeHtml(item.id)}"
+                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                        isDone
+                          ? 'bg-sage text-white border-sage'
+                          : 'bg-white text-stone-600 border-hairline hover:border-charcoal'
+                      }"
+                    >
+                      <span class="w-3.5 h-3.5 rounded-xs border flex items-center justify-center text-[10px] ${
+                        isDone ? 'border-white bg-white/20 text-white' : 'border-stone-300'
+                      }">
+                        ${isDone ? '✓' : ''}
+                      </span>
+                      <span>${isDone ? '已購入' : '未購'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 中日文品名 -->
+                <h3 class="text-base font-bold text-charcoal leading-snug ${isDone ? 'line-through decoration-stone-400' : ''}">
+                  ${escapeHtml(item.name)}
+                </h3>
+                ${
+                  item.japaneseName
+                    ? `<p class="text-xs text-stone-400 mt-0.5 leading-relaxed">${escapeHtml(item.japaneseName)}</p>`
+                    : ''
+                }
+
+                <!-- KOIZUMI 電池可拆卸提示 -->
+                ${
+                  item.importantAlert
+                    ? `<div class="mt-2.5 bg-rose-50/90 border border-rose-200 rounded-xl p-2.5 text-[11px] text-rose-800 leading-relaxed">
+                         ${escapeHtml(item.importantAlert)}
+                       </div>`
+                    : ''
+                }
+
+                <!-- 東京購買地點 -->
+                <div class="mt-3">
+                  <div class="text-[11px] font-semibold text-stone-400 mb-1">購買地點</div>
+                  <div class="flex flex-wrap gap-1">
+                    ${stores
+                      .map(
+                        s =>
+                          `<span class="text-[11px] text-stone-600 bg-paper px-2 py-0.5 rounded-md border border-hairline">${escapeHtml(s)}</span>`
+                      )
+                      .join('')}
+                  </div>
+                </div>
+
+                <!-- 包裝特徵與備註 -->
+                <p class="mt-2.5 text-xs text-stone-600 leading-relaxed">
+                  ${escapeHtml(item.packaging || '')}
+                </p>
+              </div>
+
+              <!-- 底部控制列：單價編輯、數量調整、店員詢問卡 -->
+              <div class="mt-4 pt-3 border-t border-hairline flex flex-wrap items-center justify-between gap-2">
+                <!-- 可編輯日圓單價與小計 -->
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs text-stone-400">¥</span>
+                  <input
+                    type="number"
+                    min="0"
+                    data-action="edit-price"
+                    data-id="${escapeHtml(item.id)}"
+                    value="${unitPrice}"
+                    aria-label="日圓單價"
+                    class="w-16 text-sm font-bold text-charcoal bg-paper border border-hairline rounded-lg px-2 py-1 focus:outline-none focus:border-terracotta"
+                  />
+                  <span class="text-[11px] text-terracotta font-medium">
+                    (NT$${subtotalTWD.toLocaleString()})
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-2 ml-auto">
+                  <!-- 數量步進器 (- 1 +) -->
+                  <div class="inline-flex items-center bg-paper border border-hairline rounded-lg overflow-hidden">
+                    <button
+                      type="button"
+                      data-action="qty-dec"
+                      data-id="${escapeHtml(item.id)}"
+                      aria-label="減少數量"
+                      class="w-7 h-7 flex items-center justify-center text-stone-600 hover:bg-stone-200/70 text-xs font-bold cursor-pointer"
+                    >
+                      −
+                    </button>
+                    <span class="px-2 text-xs font-semibold text-charcoal select-none">${qty}</span>
+                    <button
+                      type="button"
+                      data-action="qty-inc"
+                      data-id="${escapeHtml(item.id)}"
+                      aria-label="增加數量"
+                      class="w-7 h-7 flex items-center justify-center text-stone-600 hover:bg-stone-200/70 text-xs font-bold cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+
+                  <!-- 店員詢問卡按鈕 -->
+                  <button
+                    type="button"
+                    data-action="open-staff-modal"
+                    data-id="${escapeHtml(item.id)}"
+                    class="px-2.5 py-1.5 rounded-lg bg-paper hover:bg-stone-100 text-charcoal border border-hairline text-xs font-medium transition-colors cursor-pointer"
+                  >
+                    店員詢問卡
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    // 開啟「店員詢問卡」Modal
+    function openStaffModal(item) {
+      const visualEl = document.getElementById('staffModalVisual');
+      if (item.image) {
+        visualEl.innerHTML = `<img src="${item.image}" alt="${escapeHtml(item.name)}" class="max-h-52 w-auto object-contain rounded-lg" />`;
+      } else {
+        visualEl.innerHTML = `<div class="w-full h-48 flex items-center justify-center">${getPackagingSvg(item.svgType)}</div>`;
+      }
+
+      document.getElementById('staffModalJpName').textContent = item.japaneseName || item.name;
+      document.getElementById('staffModalZhName').textContent = item.name;
+      document.getElementById('staffModalQty').textContent = `數量：${Math.max(1, Number(item.qty) || 1)} 件`;
+
+      const alertBox = document.getElementById('staffModalAlert');
+      if (item.importantAlert) {
+        alertBox.textContent = item.importantAlert;
+        alertBox.classList.remove('hidden');
+      } else {
+        alertBox.classList.add('hidden');
+      }
+
+      document.getElementById('staffModal').classList.remove('hidden');
+    }
+
+    function closeStaffModal() {
+      document.getElementById('staffModal').classList.add('hidden');
+    }
+
+    // 卡片互動事件委派
+    document.getElementById('productGrid').addEventListener('click', (e) => {
+      const target = e.target.closest('[data-action]');
+      if (!target) return;
+
+      const action = target.getAttribute('data-action');
+      const id = target.getAttribute('data-id');
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+
+      if (action === 'toggle-purchased') {
+        item.purchased = !item.purchased;
+        saveData();
+        renderFilters();
+        updateStats();
+        renderGrid();
+      } else if (action === 'qty-inc') {
+        item.qty = (Number(item.qty) || 1) + 1;
+        saveData();
+        updateStats();
+        renderGrid();
+      } else if (action === 'qty-dec') {
+        if ((Number(item.qty) || 1) > 1) {
+          item.qty = Number(item.qty) - 1;
+          saveData();
+          updateStats();
+          renderGrid();
+        }
+      } else if (action === 'open-staff-modal') {
+        openStaffModal(item);
+      } else if (action === 'upload-image') {
+        pendingUploadItemId = id;
+        document.getElementById('cardImageUploader').click();
+      } else if (action === 'delete-item') {
+        openConfirm('刪除項目', `確定要從清單中移除「${item.name}」嗎？`, () => {
+          items = items.filter(i => i.id !== id);
+          saveData();
+          renderFilters();
+          updateStats();
+          renderGrid();
+          showToast('已刪除項目');
+        });
+      }
+    });
+
+    // 即時修改單價事件
+    document.getElementById('productGrid').addEventListener('change', (e) => {
+      const target = e.target;
+      if (target.getAttribute('data-action') === 'edit-price') {
+        const id = target.getAttribute('data-id');
+        const item = items.find(i => i.id === id);
+        if (!item) return;
+        const val = parseInt(target.value, 10);
+        item.price = isNaN(val) || val < 0 ? 0 : val;
+        saveData();
+        updateStats();
+        renderGrid();
+      }
+    });
+
+    // 單卡圖片上傳處理
+    document.getElementById('cardImageUploader').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !pendingUploadItemId) return;
+      try {
+        const base64 = await compressImageToBase64(file);
+        const item = items.find(i => i.id === pendingUploadItemId);
+        if (item) {
+          item.image = base64;
+          saveData();
+          renderGrid();
+          showToast('已更新商品實拍圖');
+        }
+      } catch (err) {
+        showToast('圖片讀取失敗，請再試一次', 'error');
+      } finally {
+        e.target.value = '';
+        pendingUploadItemId = null;
+      }
+    });
+
+    // 置底表單：圖片上傳預覽
+    document.getElementById('newImageInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        newItemBase64 = await compressImageToBase64(file);
+        document.getElementById('newImagePreview').src = newItemBase64;
+        document.getElementById('newImagePreviewWrap').classList.remove('hidden');
+      } catch (err) {
+        showToast('圖片讀取失敗', 'error');
+      }
+    });
+
+    document.getElementById('clearNewImageBtn').addEventListener('click', () => {
+      newItemBase64 = '';
+      document.getElementById('newImageInput').value = '';
+      document.getElementById('newImagePreviewWrap').classList.add('hidden');
+    });
+
+    // 置底表單：提交新增自定義採購項目
+    document.getElementById('addItemForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newName').value.trim();
+      if (!name) {
+        showToast('請填寫商品名稱', 'error');
+        return;
+      }
+      const category = document.getElementById('newCategory').value;
+      const storesRaw = document.getElementById('newStores').value.trim();
+      const stores = storesRaw
+        ? storesRaw.split(/[,，、/]/).map(s => s.trim()).filter(Boolean)
+        : ['東京藥妝店', '百貨專櫃'];
+      const priceVal = parseInt(document.getElementById('newPrice').value, 10);
+      const price = isNaN(priceVal) || priceVal < 0 ? 0 : priceVal;
+      const qtyVal = parseInt(document.getElementById('newQty').value, 10);
+      const qty = isNaN(qtyVal) || qtyVal < 1 ? 1 : qtyVal;
+      const note = document.getElementById('newNote').value.trim();
+
+      items.push({
+        id: 'custom-' + Date.now(),
+        name,
+        japaneseName: note,
+        category,
+        price,
+        qty,
+        stores,
+        packaging: note ? `備註：${note}` : '自定義新增採購項目',
+        svgType: 'custom',
+        purchased: false,
+        image: newItemBase64
+      });
+
+      saveData();
+      e.target.reset();
+      document.getElementById('newQty').value = '1';
+      newItemBase64 = '';
+      document.getElementById('newImagePreviewWrap').classList.add('hidden');
+
+      if (currentFilter !== '全部' && currentFilter !== '未購' && currentFilter !== category) {
+        currentFilter = '全部';
+      }
+
+      renderFilters();
+      updateStats();
+      renderGrid();
+      showToast(`已新增「${name}」`);
+    });
+
+    // 匯率微調
+    document.getElementById('exchangeRateInput').addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      if (!isNaN(val) && val > 0) {
+        exchangeRate = val;
+        localStorage.setItem(RATE_KEY, String(val));
+        updateStats();
+        renderGrid();
+      }
+    });
+
+    // 複製清單傳送至 LINE
+    document.getElementById('exportLineBtn').addEventListener('click', () => {
+      const lines = [
+        'TOKYO SHOPPING LIST｜東京三日選品清單',
+        '（單店滿 ¥5,000 未稅可享免稅，結帳請出示護照）',
+        ''
+      ];
+
+      items.forEach((item, idx) => {
+        const check = item.purchased ? '☑' : '☐';
+        const qty = Math.max(1, Number(item.qty) || 1);
+        const subtotal = (Number(item.price) || 0) * qty;
+        const pricePart = subtotal > 0 ? ` · ¥${subtotal.toLocaleString()}` : '';
+        lines.push(`${check} ${idx + 1}. ${item.name} ×${qty}${pricePart}`);
+        if (item.japaneseName) {
+          lines.push(`   日文：${item.japaneseName}`);
+        }
+        lines.push(`   地點：${(item.stores || []).join(' / ')}`);
+        if (item.importantAlert) {
+          lines.push(`   ※ ${item.importantAlert}`);
+        }
+        lines.push('');
+      });
+
+      const totalJPY = items.reduce((sum, i) => sum + (Number(i.price) || 0) * (Number(i.qty) || 1), 0);
+      lines.push(`預估總額：¥${totalJPY.toLocaleString()}（約 NT$${Math.round(totalJPY * exchangeRate).toLocaleString()}）`);
+
+      const textarea = document.createElement('textarea');
+      textarea.value = lines.join('\n');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('已複製清單文字，可直接貼上至 LINE');
+      } catch (err) {
+        showToast('複製失敗，請再試一次', 'error');
+      } finally {
+        textarea.remove();
+      }
+    });
+
+    // 重設為預設清單
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      openConfirm(
+        '重設為預設清單',
+        '確定要清除所有自定義項目、數量調整與上傳照片，恢復為最初的 7 項東京選品清單嗎？',
+        () => {
+          items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+          currentFilter = '全部';
+          saveData();
+          renderFilters();
+          updateStats();
+          renderGrid();
+          showToast('已重設為預設清單');
+        }
+      );
+    });
+
+    // Modal 關閉事件
+    document.getElementById('closeStaffModalTop').addEventListener('click', closeStaffModal);
+    document.getElementById('closeStaffModalBottom').addEventListener('click', closeStaffModal);
+    document.getElementById('staffModal').addEventListener('click', (e) => {
+      if (e.target.id === 'staffModal') closeStaffModal();
+    });
+
+    document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') confirmCallback();
+      closeConfirm();
+    });
+
+    // 初始化
+    loadData();
+    renderFilters();
+    updateStats();
+    renderGrid();
+  </script>
+</body>
+</html>
